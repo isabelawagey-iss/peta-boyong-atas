@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+        
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet-minimap/3.6.1/Control.MiniMap.min.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.fullscreen/3.0.2/Control.FullScreen.min.css" />
+        
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet-locatecontrol/0.79.0/L.Control.Locate.min.css" />
+
+        <style>
+        :root {
+            --glass-bg: rgba(15, 23, 42, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;
+            --accent-color: #ef4444; 
+        }
+
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            background-color: #0f172a;
+        }
+
+        /* --- GLOBAL GLASSMORPHISM PANEL STYLE --- */
+        .glass-panel {
+            position: absolute;
+            z-index: 1000;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: var(--text-main);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            pointer-events: auto;
+        }
+
+        /* --- 1. JUDUL PETA (TENGAH ATAS) --- */
+        .title-panel {
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 15px 35px;
+            text-align: center;
+        }
+        .title-panel h1 {
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #f8fafc;
+        }
+        .title-panel h2 {
+            margin: 5px 0 0 0;
+            font-size: 0.85rem;
+            font-weight: 400;
+            color: #cbd5e1;
+            text-transform: uppercase;
+        }
+
+        /* --- 2. INFO PENULIS (KIRI BAWAH - DI ATAS LEGENDA) --- */
+        .author-panel {
+            bottom: 160px;
+            left: 20px;
+            padding: 12px 20px;
+            min-width: 200px;
+        }
+        .author-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 0.85rem;
+        }
+        .author-info strong { color: #38bdf8; }
+
+        /* --- 3. LEGENDA (KIRI BAWAH) --- */
+        .legend-panel {
+            bottom: 30px; 
+            left: 20px;
+            padding: 12px 20px;
+            min-width: 180px;
+        }
+        .legend-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 5px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+        }
+        .legend-color-box {
+            width: 24px;
+            height: 16px;
+            border-radius: 4px;
+            border: 1px solid #fff;
+        }
+
+        /* --- 4. ARAH ANGIN / KOMPAS (KANAN ATAS) --- */
+        .compass-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px; 
+            z-index: 1000;
+            width: 100px; 
+            height: 100px;
+            pointer-events: none;
+            filter: drop-shadow(0px 4px 6px rgba(0,0,0,0.6));
+        }
+
+        /* --- KUSTOMISASI POP-UP LEAFLET --- */
+        .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+            background: var(--glass-bg) !important;
+            backdrop-filter: blur(12px) !important;
+            -webkit-backdrop-filter: blur(12px) !important;
+            border: 1px solid var(--glass-border) !important;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5) !important;
+            border-radius: 12px !important;
+            color: #fff !important;
+        }
+        .leaflet-popup-content {
+            margin: 15px !important;
+        }
+        .leaflet-popup-close-button {
+            color: #94a3b8 !important;
+            padding: 5px 8px !important;
+            font-size: 18px !important;
+        }
+        .leaflet-popup-close-button:hover {
+            color: #ef4444 !important;
+            background: transparent !important;
+        }
+
+        /* CSS UNTUK LABEL NAMA DESA */
+        .transparent-tooltip {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        /* Customizing Leaflet Scale Control */
+        .leaflet-control-scale-line {
+            background: var(--glass-bg);
+            color: #fff;
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(4px);
+            font-family: 'Poppins', sans-serif;
+            font-size: 12px;
+            font-weight: bold;
+            border-radius: 4px;
+            padding: 2px 5px;
+        }
+
+        /* Customizing MiniMap */
+        .leaflet-control-minimap {
+            border: 2px solid var(--glass-border) !important;
+            border-radius: 8px !important;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5) !important;
+        }
+        </style>
+        <title>Peta Desa Boyong Atas</title>
+    </head>
+    <body>
+        
+        <div id="welcome-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 15, 30, 0.6); backdrop-filter: blur(8px); z-index: 9999; display: flex; justify-content: center; align-items: center; transition: opacity 0.5s ease;">
+            <div style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255,255,255,0.2); padding: 30px; border-radius: 15px; text-align: center; color: white; max-width: 400px; box-shadow: 0 8px 32px 0 rgba(0,0,0,0.3); font-family: 'Poppins', sans-serif;">
+                <h2 style="margin-top: 0; color: #38bdf8;">Selamat Datang!</h2>
+                <p style="line-height: 1.5; font-size: 14px;">Di Sistem Informasi Geografis<br><b>Desa Boyong Atas</b></p>
+                <p style="font-size: 12px; color: #cbd5e1; margin-bottom: 20px;">Silakan klik area poligon merah pada peta untuk melihat informasi sejarah dan demografi wilayah.</p>
+                <button onclick="closeWelcome()" style="background: #ef4444; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; font-family: 'Poppins', sans-serif;">Mulai Eksplorasi</button>
+            </div>
+        </div>
+
+        <div id="map"></div>
+
+        <div class="glass-panel title-panel">
+            <h1>PETA DESA BOYONG ATAS</h1>
+            <h2>KEC. TENGA, KAB. MINAHASA SELATAN</h2>
+        </div>
+
+        <div class="glass-panel author-panel">
+            <div class="author-info">
+                <div>Nama : <strong>Isabela Argenia Wagey</strong></div>
+                <div>NIM  : <strong>241011060003</strong></div>
+                <div>Kelas: <strong>Sistem Informasi A</strong></div>
+            </div>
+        </div>
+
+        <div class="glass-panel legend-panel">
+            <div class="legend-title"><i class="fas fa-list"></i> Legenda</div>
+            <div class="legend-item">
+                <div class="legend-color-box" style="background-color: rgba(196,60,57,0.8);"></div>
+                <span>Batas Desa Boyong Atas</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color-box" style="background-image: url('https://mt1.google.com/vt/lyrs=s&x=0&y=0&z=1'); background-size: cover;"></div>
+                <span>Citra Satelit</span>
+            </div>
+        </div>
+
+        <div class="compass-panel">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%">
+                <g stroke="#ffffff" stroke-width="1.5">
+                    <polygon points="60,25 68,55 60,60 52,55" fill="#ef4444"/>
+                    <polygon points="60,95 68,65 60,60 52,65" fill="#e2e8f0"/>
+                    <polygon points="95,60 65,68 60,60 65,52" fill="#e2e8f0"/>
+                    <polygon points="25,60 55,68 60,60 55,52" fill="#e2e8f0"/>
+                </g>
+                <circle cx="60" cy="60" r="4" fill="#0f172a" stroke="#ffffff" stroke-width="2"/>
+                
+                <text x="60" y="18" fill="#ffffff" font-family="Poppins, sans-serif" font-weight="800" font-size="16" text-anchor="middle" filter="drop-shadow(2px 2px 3px rgba(0,0,0,0.9))">U</text>
+                <text x="60" y="112" fill="#ffffff" font-family="Poppins, sans-serif" font-weight="800" font-size="16" text-anchor="middle" filter="drop-shadow(2px 2px 3px rgba(0,0,0,0.9))">S</text>
+                <text x="110" y="66" fill="#ffffff" font-family="Poppins, sans-serif" font-weight="800" font-size="16" text-anchor="middle" filter="drop-shadow(2px 2px 3px rgba(0,0,0,0.9))">T</text>
+                <text x="10" y="66" fill="#ffffff" font-family="Poppins, sans-serif" font-weight="800" font-size="16" text-anchor="middle" filter="drop-shadow(2px 2px 3px rgba(0,0,0,0.9))">B</text>
+            </svg>
+        </div>
+
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.fullscreen/3.0.2/Control.FullScreen.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-minimap/3.6.1/Control.MiniMap.min.js"></script>
+        
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-locatecontrol/0.79.0/L.Control.Locate.min.js" charset="utf-8"></script>
+        
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        
+        <script src="data/desaboyong_1.js"></script>
+
+        <script>
+        function closeWelcome() {
+            var welcomeScreen = document.getElementById('welcome-screen');
+            welcomeScreen.style.opacity = '0';
+            setTimeout(function() {
+                welcomeScreen.style.display = 'none';
+            }, 500);
+        }
+
+        // Kordinat awal Desa Boyong Atas
+        var initialBounds = [[1.056491419886088,124.35464881588051],[1.1401744081418888,124.44921059260956]];
+
+        var map = L.map('map', {
+            zoomControl: false, 
+            maxZoom: 28, 
+            minZoom: 1
+        }).fitBounds(initialBounds);
+        
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        
+        var zoomControl = L.control.zoom({ position: 'topleft' }).addTo(map);
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {}
+
+        map.addControl(new L.Control.FullScreen({
+            position: 'topleft', 
+            title: 'Tampilkan Layar Penuh',
+            titleCancel: 'Keluar Layar Penuh'
+        }));
+
+        // --- 1. FITUR GEOLOCATION (LOKASI SAYA) ---
+        L.control.locate({
+            position: 'topleft', 
+            strings: { title: "Terbangkan ke Lokasi Saya!" },
+            locateOptions: { enableHighAccuracy: true, maxZoom: 16 }
+        }).addTo(map);
+
+        // --- 2. FITUR KEMBALI KE DESA BOYONG ATAS (TOMBOL HOME) ---
+        var ResetViewControl = L.Control.extend({
+            options: { position: 'topleft' },
+            onAdd: function (map) {
+                var container = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+                var button = L.DomUtil.create('a', '', container);
+                button.innerHTML = '<i class="fas fa-home"></i>'; // Pakai ikon rumah
+                button.href = '#';
+                button.title = "Kembali ke Desa Boyong Atas";
+                
+                // Menyamakan styling dengan tombol leaflet lainnya
+                button.style.display = 'flex';
+                button.style.justifyContent = 'center';
+                button.style.alignItems = 'center';
+                button.style.fontSize = '16px';
+                button.style.color = '#475569';
+                
+                L.DomEvent.on(button, 'click', function(e) {
+                    L.DomEvent.stopPropagation(e);
+                    L.DomEvent.preventDefault(e);
+                    // Terbang kembali ke kordinat awal
+                    map.fitBounds(initialBounds);
+                });
+                return container;
+            }
+        });
+        map.addControl(new ResetViewControl());
+        // ---------------------------------------------------------
+
+        map.createPane('pane_GoogleSatellite_0');
+        map.getPane('pane_GoogleSatellite_0').style.zIndex = 400;
+        var layer_GoogleSatellite_0 = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleSatellite_0',
+            opacity: 1.0,
+            attribution: 'Map data © Google',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        map.addLayer(layer_GoogleSatellite_0);
+
+        try {
+            function pop_desaboyong_1(feature, layer) {
+                var nama = feature.properties && feature.properties['NAMOBJ'] ? feature.properties['NAMOBJ'] : 'Desa Boyong Atas';
+                var luas = feature.properties && feature.properties['LUAS'] ? feature.properties['LUAS'] : 'Data tidak tersedia';
+                
+                var popupContent = '<div style="font-family: Poppins, sans-serif; min-width: 220px;">' +
+                    '<h3 style="margin:0 0 8px 0; color: #38bdf8; border-bottom:1px solid rgba(255,255,255,0.2); padding-bottom:8px; font-size:16px;">' + nama + '</h3>' +
+                    '<p style="margin:0 0 8px 0; font-size:13px; color: #e2e8f0;"><strong>📏 Luas:</strong> ' + luas + ' Hektar</p>' +
+                    '<div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.2);">' +
+                        '<p style="margin: 0 0 8px 0; font-size: 13px; color: #f87171;"><b>👤 Jumlah Penduduk:</b> ± 1.200 Jiwa</p>' +
+                        '<p style="margin: 0; font-size: 12px; color: #cbd5e1; text-align: justify; line-height: 1.6;"><b>📜 Sejarah Singkat:</b> Desa Boyong Atas adalah wilayah agraris di Kecamatan Tenga yang terbentuk dari pemekaran wilayah. Desa ini dikenal dengan potensi hasil buminya dan masyarakat yang memegang teguh tradisi gotong royong (Mapalus).</p>' +
+                    '</div>' +
+                '</div>';
+                
+                layer.bindPopup(popupContent, { maxHeight: 400 });
+            }
+
+            function style_desaboyong_1_0() {
+                return {
+                    pane: 'pane_desaboyong_1',
+                    opacity: 1, color: '#ef4444', weight: 2.0, fill: true, fillOpacity: 0.5, fillColor: 'rgba(196,60,57,1.0)', interactive: true,
+                }
+            }
+            
+            map.createPane('pane_desaboyong_1');
+            map.getPane('pane_desaboyong_1').style.zIndex = 401;
+            
+            if (typeof json_desaboyong_1 !== 'undefined') {
+                var layer_desaboyong_1 = new L.geoJson(json_desaboyong_1, {
+                    interactive: true,
+                    dataVar: 'json_desaboyong_1',
+                    layerName: 'layer_desaboyong_1',
+                    pane: 'pane_desaboyong_1',
+                    onEachFeature: pop_desaboyong_1,
+                    style: style_desaboyong_1_0,
+                });
+                bounds_group.addLayer(layer_desaboyong_1);
+                map.addLayer(layer_desaboyong_1);
+                setBounds();
+
+                layer_desaboyong_1.eachLayer(function(layer) {
+                    var namaDesa = layer.feature && layer.feature.properties && layer.feature.properties['NAMOBJ'] ? layer.feature.properties['NAMOBJ'] : 'Boyong Atas';
+                    var spotlightStyle = 'color: #ffffff; font-weight: 800; font-size: 18px; text-transform: uppercase; letter-spacing: 2px; padding: 15px 25px; border-radius: 50px; background: radial-gradient(circle, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 80%); text-shadow: 0 0 10px #ffffff, 0 0 20px #ef4444, 2px 2px 5px #000000;';
+                    var labelContent = '<div style="' + spotlightStyle + '">' + namaDesa + '</div>';
+                    
+                    layer.bindTooltip(labelContent, { permanent: true, direction: "center", className: 'transparent-tooltip' });
+                });
+            }
+        } catch (error) {
+            console.error("Gagal memuat poligon data: ", error);
+        }
+
+        L.control.scale({ position: 'bottomleft', metric: true, imperial: false, maxWidth: 200 }).addTo(map);
+
+        try {
+            var osmUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+            var osmLayer = new L.TileLayer(osmUrl, { minZoom: 0, maxZoom: 13 });
+            var miniMap = new L.Control.MiniMap(osmLayer, {
+                position: 'bottomright', toggleDisplay: true, minimized: false, width: 200, height: 150, zoomAnimation: true
+            }).addTo(map);
+        } catch (error) {
+            console.error("Gagal memuat Minimap: ", error);
+        }
+        </script>        
+    </body>
+</html>
